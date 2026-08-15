@@ -119,13 +119,26 @@ A copy of this tool is provided in this repository. You have to use this copy be
 
 To know how to use the JavaConfigurator and the purpose of all parameters, see the TSDZ2 manuals at https://github.com/emmebrusa/TSDZ2-Smart-EBike-1/tree/master/manuals
 
-Take care that there are still a few differences/points of attention about Torque sensor
-* calibrated MUST be enabled because you have to fill Pedal torque ADC offset (no weight) and  Pedal torque ADC max (max weight)
+Take care that there are still a few differences/points of attention about Torque sensor.
+
+The values provided by the torque sensor on TSDZ8 are quite different from those for TSD2 motor.
+The values varies from motor to motor and even varies significantly with the position of the pedal over one rotation (even with no weight).
+
+The most important parameter is Pedal torque ADC offset (no weight). In TSDZ2, the firmware read the torque sensor during the first 3 seconds and considers this value as the reference when no load is applied. This was done in order to get an automatic recalibration at each power on. This process is not so good for TSDZ8 because, at least for some TSDZ8, the value varies significantly with the position of the pedal. So in OSF for TSD8, I recommend to avoid autocalibration of the torque sensor with no load at power on. Instead, the user has to fill in "Pedal torque ADC offset" the value that will become the reference. To find the value to encode, you must let the display show the value of ADC torque sensor (see display manual).  When no load is applied on the pedal, turn manually the pedal and look at the values of "ADC torque sensor". Note the MAXIMUM. I expect that value should be between 150 and 190 depending on your motor. Then add some margin (e.g 10) to avoid assistance with very low pressure and enter the value in "Pedal torque ADC offset". You can adapt the "margin" value to your preference (a higher value will require more pressure on the pedal before getting assistance but will reduce consumption).
+
+Still, some users find it difficult to find the right "Pedal torque ADC offset(no weight)". So from version V00.01.33 OSF offers different options:
+1) if you declare in javaconfigurator that the torque sensor is calibrated AND if the value you fill in the configurator for "Pedal torque ADC offset(no weight)" is higher than 50, OSF will use this value as offset and will consider that it includes already a margin. As said here above, this is the option I recommend if you can read the ADC value on your display. In practice the values seems commonly to be between 160 and 250. For this option, you also have to fill "pedal torque ADC max" (commonly the value is around 450).
+
+2) if you declare in javaconfigurator that the torque sensor is calibrated AND if the value you fill in the configurator for "Pedal torque ADC offset(no weight)" is less than 50, OSF will consider that the value is not the true ADC offset but only the margin to be added to the ADC value measured 3 seconds after power on. If you motor has no big difference depending on the pedal position, you can set the value to e.g. 10. Still if you motor has big difference, it could be that you should increase the value. This solution is not perfect if you motor has big difference because you can get different feeling in the assistance depending on the position of the pedal at power on. That is why it is better to use option 1 if you can. On the opposite, this can be sometime a solution if the ADC torque offset varies in the time.
+For this option, you also have to fill "pedal torque ADC max" (commonly the value is around 450).
 
 
-* Pedal torque ADC step is important because it is used to convert raw values provided by the torque sensor into the human torque and so also to calculate the human power and the requested motor power. Measures done on only one TSDZ8 motor shows that the raw values provided by the torque sensor are proportional to the weight on the pedal up to about 50Kg (above there is a saturation) and that the raw value at 50kg seems to be about 85 % of the total range (difference between max and offset). In TSDZ8 firmware, ADC values are normalised in order to have a range of 160 steps. So Pedal torque ADC step could be estimated with : 50kg *167 / (85% * 160) = 61. Note: it could be that this value is different for your motor.
+3) if you declare in javaconfigurator that you did not calibrated the torque sensor, OSF will totally discard the javaconfigurator value in "Pedal torque ADC offset(no weight)" and it will automatically set the torque ADC offset to the value it get 3 seconds after power on and add a margin of 20. I hope that in most case, it will be OK. In this option, OSF will also totally discard the javaconfigurator value in "Pedal torque ADC max" and it will automatically set internally the value on 450 (which seems to be a common value for TSDZ8 and is not so critical).
 
-* Pedal torque ADC step must be correct in order to get a correct value of the human power (see mbrusa instructions). OSF TSDZ8 uses this field even when calibrated is enabled (on the opposite to TSDZ2)
+#
+* So "calibrated" MUST be enabled or disabled depending on the option you use
+
+* Pedal torque ADC step is used to convert raw values provided by the torque sensor into the human torque and so also to calculate the human power. It is important only if your want to get the real human power on the display. It has no real impact on the assistance. Measures done on only one TSDZ8 motor shows that the raw values provided by the torque sensor are proportional to the weight on the pedal up to about 50Kg (above there is a saturation) and that the raw value at 50kg seems to be about 85 % of the total range (difference between max and offset). In TSDZ8 firmware, ADC values are normalised in order to have a range of 160 steps. So Pedal torque ADC step could be estimated with : 50kg *167 / (85% * 160) = 61. Note: it could be that this value is different for your motor.
 
 
 * Pedal torque ADC step adv is not used (even if calibrated is disabled)
@@ -135,8 +148,8 @@ This parameter can vary between -20 and +20. When this parameter is set on 0, th
 The more the parameter is higher than 0 (up to 20) the less assistance you will get for small pressure on the pedal (but so the more you get for highier pressure - still never exceeding the max value defined for the selected level). In other words, the ratio assistance per kg pressure is lower for lowest pressure and higher for highest pressure compared to parameter set on 0.
 Reversely, the more the parameter is lower than 0 (up to -20), the more assistance you will get for small pressure on the pedal. In other words, the ratio assistance per kg pressure is higher for lowest pressure and lower for highest pressure compare to parameter set on 0.
 * Pedal torque ADC angle adj is not used
-* Pedal torque ADC offset (no weight) is very important. In TSDZ2 or in previous versions, the firmware read the torque sensor during the first 3 seconds and considers this value as the reference when no load is applied. This was done in order to get an automatic recalibration at each power on. This process is not good for TSDZ8 because, for some TSDZ8, the value varies significantly with the position of the pedal. So in this version of OSF, there is no autocalibration of the torque sensor with no load at power on. Instead, the user has to fill in "Pedal torque ADC offset" the value that will become the reference. To find the value to encode, you must let the display show the value of ADC torque sensor (see display manual).  When no load is applied on the pedal, turn manually the pedal and look at the values of "ADC torque sensor". Note the MAXIMUM. I expect that value should be between 150 and 190 depending on your motor. Then add some margin (e.g 10) to avoid assistance with very low pressure and enter the value in "Pedal torque ADC offset". You can adapt the "margin" value to your preference (a higher value will require more pressure on the pedal before getting assistance but will reduce consumption).
-* Pedal torque ADC max (max weight) has to be filled : to find the value, look at field ADC torque sensor when you apply the max pressure on the pedal (about 80 kg = full human weight) while holding the brakes. It seems that the value should be around 450 for TSDZ8 which is quite different from TSDZ2.
+* Pedal torque ADC offset (no weight) is used in options 1 and 2. See here above.
+* Pedal torque ADC max (max weight) has to be filled in options 1 and 2: to find the value, look at field ADC torque sensor when you apply the max pressure on the pedal (about 80 kg = full human weight) while holding the brakes. It seems that the value should be around 450 for TSDZ8 which is quite different from TSDZ2.
 
 
 Values for the different assist levels/modes are different from the default values for TSDZ2: TSDZ8 can provide more power than TSDZ2. In order to get access to the full power even for lower weight on the pedal the ratio value/assitance has been changed for TSDZ8. You have to use a lower value (2 X lower) to get the same assistance for Power, Torque and Hybrid assist modes.
@@ -218,12 +231,17 @@ If you want to use this tool, you have to:
 If you want, you can look at the software and modify it.
 
 This software has been developped with 
- - Modus toolbox (from infineon)
+ - Modus toolbox (from infineon): !!! it must be version 3.3 
  - Visual Studio Code (and some extensions).
 Note: Segger Jlink is also used to flash the controller if you want to do it inside VS Code.
 
 To install those firmwares, you have to follow the instructions provided in this link in the steps 1.1 and 1.2 (and 1.3 if you plan to use Jlink inside VS Code)
 https://www.infineon.com/dgdl/Infineon-Visual-Studio-Code-user-guide-UserManual-v04_00-EN.pdf?fileId=8ac78c8c92416ca50192787be52923b2&redirId=248223
+
+There is an important point of attention: I use some modus tool to generate the initialisation (config) files.
+Those files may normally not be manually modified but still I had to to do so.
+The result is that you must install the version 3.3 (not another one) otherwise configuration files will be regenerated silently and the changes I made will will be lost. Then your compilation will succeed but the firmware will not run!!!!
+
 
 This can be quite long but is not very difficult.
 There is no need to follow the instructions in chapters 2 and after.
