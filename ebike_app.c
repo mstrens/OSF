@@ -1944,15 +1944,27 @@ static void get_pedal_torque(void) {
 	if (toffset_cycle_counter < TOFFSET_CYCLES) {  // less than 3 sec
 		ui16_adc_pedal_torque_offset_init = filter(ui16_adc_torque_filtered, ui16_adc_pedal_torque_offset_init , 4) ; // get filtered torque captured in motor.c irq1
 		toffset_cycle_counter++;
-		if ((toffset_cycle_counter == TOFFSET_CYCLES)&&(ui8_torque_sensor_calibrated)) {
-			if ((ui16_adc_pedal_torque_offset_init > ui16_adc_pedal_torque_offset_min)&& 
-			(ui16_adc_pedal_torque_offset_init < ui16_adc_pedal_torque_offset_max)) {
-				ui8_adc_pedal_torque_offset_error = 0;
+		
+		// mstrens when offset in configuration is very low, we use the parameter in the config as the margin 
+		// and we add it to the init value
+		if (ui8_torque_sensor_calibrated) {
+			if ( m_config.pedal_torque_adc_offset < 50 ){  
+				ui16_adc_pedal_torque_offset_set = ui16_adc_pedal_torque_offset_init + m_config.pedal_torque_adc_offset;
+			} else { 
+				ui16_adc_pedal_torque_offset_set = m_config.pedal_torque_adc_offset;
+				if ((toffset_cycle_counter == TOFFSET_CYCLES)) {
+					if ((ui16_adc_pedal_torque_offset_init > ui16_adc_pedal_torque_offset_min)&& 
+					(ui16_adc_pedal_torque_offset_init < ui16_adc_pedal_torque_offset_max)) {
+						ui8_adc_pedal_torque_offset_error = 0;
+					}
+					else {
+						ui8_adc_pedal_torque_offset_error = 1;
+					}
+				}
 			}
-			else {
-				ui8_adc_pedal_torque_offset_error = 1;
-			}
-		}
+		} else {   // not calibrated 
+			ui16_adc_pedal_torque_offset_set = ui16_adc_pedal_torque_offset_init + PEDAL_TORQUE_ADC_OFFSET_MARGIN_DEFAULT;
+		}	
 		ui16_adc_pedal_torque = ui16_adc_pedal_torque_offset_init;
 	} else { // after 3 sec
 		ui16_adc_pedal_torque = ui16_adc_torque_filtered; // ui16_adc_torque_filtered is the value calculated in irq
